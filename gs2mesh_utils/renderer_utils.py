@@ -126,7 +126,7 @@ class Renderer:
         self.output_dir_root = output_dir_root
         self.device = device
         self.splatting_iteration = args.GS_iterations
-        self.splatting_dir = os.path.join(base_dir, 'splatting_output', splatting, self.render_name)
+        self.splatting_dir = os.path.abspath(getattr(args, 'GS_model_path_override', None) or os.path.join(base_dir, 'splatting_output', splatting, self.render_name))
         splatting_ply_file_path = os.path.join(self.splatting_dir, 'point_cloud', f"iteration_{self.splatting_iteration}", 'point_cloud.ply')
         
         self.poses = poses_from_file(os.path.join(self.colmap_dir,'sparse','0','images.txt'))
@@ -320,6 +320,7 @@ class Renderer:
         Returns:
         None
         """
+        image_dir_name = getattr(self.args, "images_dir_name", "images")
         parser = ArgumentParser(description="Testing script parameters")
         model = ModelParams(parser, sentinel=True)
         pipeline = PipelineParams(parser)
@@ -331,7 +332,7 @@ class Renderer:
                          feature_dim=32, 
                          feature_model_path='', 
                          idx=0, 
-                         images='images', 
+                         images=image_dir_name, 
                          init_from_3dgs_pcd=False, 
                          iteration=self.splatting_iteration, 
                          model_path=self.splatting_dir, 
