@@ -14,7 +14,10 @@ import numpy as np
 import torch
 import matplotlib.pyplot as plt
 import plotly.graph_objs as go
-import k3d
+try:
+    import k3d
+except ImportError:
+    k3d = None
 
 import gs2mesh_utils.third_party.visualization.camera_utils as camera
 
@@ -79,6 +82,8 @@ def merge_xyz_indicators_plotly(xyz):  # [N,4,3]
 
 
 def k3d_visualize_pose(poses, vis_depth=0.5, xyz_length=0.1, center_size=0.1, xyz_width=0.02, mesh_opacity=0.05):
+    if k3d is None:
+        raise ImportError("k3d is required for k3d_visualize_pose but is not installed.")
     # poses has shape [N,3,4] potentially in sequential order
     N = len(poses)
     centers_cam = torch.zeros(N, 1, 3)

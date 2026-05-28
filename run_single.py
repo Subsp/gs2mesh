@@ -13,7 +13,6 @@ from gs2mesh_utils.colmap_utils import extract_frames, create_downsampled_colmap
 from gs2mesh_utils.eval_utils import create_strings
 from gs2mesh_utils.renderer_utils import Renderer
 from gs2mesh_utils.stereo_utils import Stereo
-from gs2mesh_utils.masker_utils import init_predictor, Masker
 from gs2mesh_utils.tsdf_utils import TSDF
 
 device = 'cuda' if torch.cuda.is_available() else 'cpu'
@@ -109,6 +108,7 @@ def run_single(args):
     if not args.skip_masking:
         if args.dataset_name == 'custom':
             if args.masker_automask:
+                from gs2mesh_utils.masker_utils import init_predictor, Masker
                 GD_model, predictor, inference_state, images_dir = init_predictor(base_dir, renderer, args, device=device) 
                 masker = Masker(GD_model, predictor, inference_state, images_dir, renderer, stereo, args, image_number=0, visualize=False)
                 masker.segment()
