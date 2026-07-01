@@ -15,6 +15,15 @@ from diff_gaussian_rasterization import GaussianRasterizationSettings, GaussianR
 from scene.gaussian_model import GaussianModel
 from utils.sh_utils import eval_sh
 
+try:
+    from diff_gaussian_rasterization import DebugVisualization, ExtendedSettings
+except ImportError:
+    DebugVisualization = None
+    ExtendedSettings = None
+
+_RASTER_SETTINGS_FIELDS = set(getattr(GaussianRasterizationSettings, "_fields", ()))
+
+
 def render(viewpoint_camera, pc : GaussianModel, pipe, bg_color : torch.Tensor, scaling_modifier = 1.0, override_color = None):
     """
     Render the scene. 
@@ -33,20 +42,37 @@ def render(viewpoint_camera, pc : GaussianModel, pipe, bg_color : torch.Tensor, 
     tanfovx = math.tan(viewpoint_camera.FoVx * 0.5)
     tanfovy = math.tan(viewpoint_camera.FoVy * 0.5)
 
-    raster_settings = GaussianRasterizationSettings(
-        image_height=int(viewpoint_camera.image_height),
-        image_width=int(viewpoint_camera.image_width),
-        tanfovx=tanfovx,
-        tanfovy=tanfovy,
-        bg=bg_color,
-        scale_modifier=scaling_modifier,
-        viewmatrix=viewpoint_camera.world_view_transform,
-        projmatrix=viewpoint_camera.full_proj_transform,
-        sh_degree=pc.active_sh_degree,
-        campos=viewpoint_camera.camera_center,
-        prefiltered=False,
-        debug=pipe.debug
-    )
+    raster_settings_kwargs = {
+        "image_height": int(viewpoint_camera.image_height),
+        "image_width": int(viewpoint_camera.image_width),
+        "tanfovx": tanfovx,
+        "tanfovy": tanfovy,
+        "bg": bg_color,
+        "scale_modifier": scaling_modifier,
+        "viewmatrix": viewpoint_camera.world_view_transform,
+        "projmatrix": viewpoint_camera.full_proj_transform,
+        "sh_degree": pc.active_sh_degree,
+        "campos": viewpoint_camera.camera_center,
+        "prefiltered": False,
+        "debug": pipe.debug,
+    }
+    if "inv_viewprojmatrix" in _RASTER_SETTINGS_FIELDS:
+        if hasattr(viewpoint_camera, "full_proj_transform_inverse"):
+            raster_settings_kwargs["inv_viewprojmatrix"] = viewpoint_camera.full_proj_transform_inverse
+        else:
+            raster_settings_kwargs["inv_viewprojmatrix"] = torch.inverse(
+                viewpoint_camera.full_proj_transform
+            )
+    if "settings" in _RASTER_SETTINGS_FIELDS:
+        raster_settings_kwargs["settings"] = (
+            ExtendedSettings() if ExtendedSettings is not None else None
+        )
+    if "debug_data" in _RASTER_SETTINGS_FIELDS:
+        raster_settings_kwargs["debug_data"] = (
+            DebugVisualization() if DebugVisualization is not None else None
+        )
+
+    raster_settings = GaussianRasterizationSettings(**raster_settings_kwargs)
 
     rasterizer = GaussianRasterizer(raster_settings=raster_settings)
 
