@@ -120,7 +120,12 @@ def render(viewpoint_camera, pc : GaussianModel, pipe, bg_color : torch.Tensor, 
 
     # Those Gaussians that were frustum culled or had a radius of 0 were not visible.
     # They will be excluded from value updates used in the splitting criteria.
-    return {"render": rendered_image,
+    if rendered_image.ndim >= 3 and rendered_image.shape[0] > 3:
+        rendered_rgb = rendered_image[:3]
+    else:
+        rendered_rgb = rendered_image
+
+    return {"render": rendered_rgb,
             "viewspace_points": screenspace_points,
             "visibility_filter" : radii > 0,
             "radii": radii}
